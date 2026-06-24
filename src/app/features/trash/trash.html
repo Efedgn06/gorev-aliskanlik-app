@@ -1,0 +1,106 @@
+<div class="page-header" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 12px;">
+  <h2 style="margin: 0; display: flex; align-items: center; gap: 8px;">
+    <span class="material-symbols-rounded header-icon">delete</span> Çöp Kutusu
+  </h2>
+  <button *ngIf="trashedTasks.length > 0" class="delete-btn" style="display: flex; align-items: center; gap: 6px;" (click)="showEmptyTrashModal = true">
+    <span class="material-symbols-rounded">delete_forever</span>
+    Tümünü Temizle
+  </button>
+</div>
+
+<p *ngIf="trashedTasks.length === 0" class="empty">Çöp kutusu boş.</p>
+
+<div class="search-filter-bar" *ngIf="trashedTasks.length > 0">
+  <input type="text" [(ngModel)]="searchTerm" (ngModelChange)="applyFilters()" maxlength="50" placeholder="🔍 Başlıkta veya isimde ara..." class="search-input" />
+</div>
+
+<p *ngIf="trashedTasks.length > 0 && filteredTrashedTasks.length === 0" class="empty">Arama kriterlerine uygun silinmiş görev bulunamadı.</p>
+
+<ul class="task-list" *ngIf="filteredTrashedTasks.length > 0">
+  <li *ngFor="let task of pagedTrashedTasks">
+    <div class="task-info">
+      <span class="task-title">{{ task.title }}</span>
+      <span class="task-meta">
+        <span class="material-symbols-rounded icon-small" [style.color]="getCategoryColor(task.category)">
+          {{ getCategoryIcon(task.category) }}
+        </span>
+        {{ task.category }} &middot;
+        <span class="material-symbols-rounded icon-small">event</span> {{ task.dueDate || 'Tarih Belirtilmedi' }}
+      </span>
+      <span class="task-desc" *ngIf="task.description">{{ task.description }}</span>
+    </div>
+    <span class="badge" [style.backgroundColor]="getPriorityColor(task.priority)">
+      <span class="material-symbols-rounded icon-small">
+        {{ getPriorityIcon(task.priority) }}
+      </span>
+      {{ task.priority }}
+    </span>
+    <button class="restore-btn" (click)="restoreTask(task)">
+      <span class="material-symbols-rounded">restore_from_trash</span>
+      Geri Yükle
+    </button>
+    <button class="delete-btn" (click)="triggerPermanentDelete(task)">
+      <span class="material-symbols-rounded">delete_forever</span>
+      Kalıcı Olarak Sil
+    </button>
+  </li>
+</ul>
+
+<div class="pagination-controls" *ngIf="filteredTrashedTasks.length > pageSize">
+  <button [disabled]="currentPage === 1" (click)="changePage(-1)">Önceki</button>
+  <span>Sayfa {{ currentPage }} / {{ totalPages }}</span>
+  <button [disabled]="currentPage === totalPages" (click)="changePage(1)">Sonraki</button>
+</div>
+
+<!-- Modal Window for Permanent Deletion Confirmation -->
+<div class="modal-overlay" *ngIf="permanentTaskToDelete" (click)="cancelPermanentDelete()">
+  <div class="modal-content confirm-modal" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h3>
+        <span class="material-symbols-rounded header-icon" style="color: #e53935">warning</span>
+        Kalıcı Olarak Sil
+      </h3>
+      <button class="close-header-btn" (click)="cancelPermanentDelete()"><span class="material-symbols-rounded">close</span></button>
+    </div>
+    <div class="modal-body">
+      <p>Bu görev <strong>KALICI OLARAK</strong> silinecektir ve geri alınamaz. Emin misiniz?</p>
+      <strong class="task-to-delete-title">"{{ permanentTaskToDelete.title }}"</strong>
+    </div>
+    <div class="modal-footer">
+      <button class="cancel-btn" (click)="cancelPermanentDelete()">
+        <span class="material-symbols-rounded">close</span>
+        İptal
+      </button>
+      <button class="save-btn delete-confirm-btn" (click)="confirmPermanentDelete()">
+        <span class="material-symbols-rounded">delete_forever</span>
+        Eminim, Kalıcı Olarak Sil
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Window for Bulk Deletion (Empty Trash) Confirmation -->
+<div class="modal-overlay" *ngIf="showEmptyTrashModal" (click)="showEmptyTrashModal = false">
+  <div class="modal-content confirm-modal" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h3>
+        <span class="material-symbols-rounded header-icon" style="color: #e53935">warning</span>
+        Çöp Kutusunu Boşalt
+      </h3>
+      <button class="close-header-btn" (click)="showEmptyTrashModal = false"><span class="material-symbols-rounded">close</span></button>
+    </div>
+    <div class="modal-body">
+      <p>Çöp kutusundaki tüm görevler <strong>KALICI OLARAK</strong> silinecektir ve bu işlem geri alınamaz. Emin misiniz?</p>
+    </div>
+    <div class="modal-footer">
+      <button class="cancel-btn" (click)="showEmptyTrashModal = false">
+        <span class="material-symbols-rounded">close</span>
+        İptal
+      </button>
+      <button class="save-btn delete-confirm-btn" (click)="emptyTrash()">
+        <span class="material-symbols-rounded">delete_forever</span>
+        Eminim, Tümünü Temizle
+      </button>
+    </div>
+  </div>
+</div>
